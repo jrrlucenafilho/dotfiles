@@ -361,6 +361,36 @@ function opencode --description 'Run opencode with kitty margins/padding removed
     return $ret
 end
 
+# dsh wrapper: remove kitty margins/padding for this window only while it runs
+function dsh --description 'Run dsh with kitty margins/padding removed' --wraps dsh
+    if not set -q KITTY_WINDOW_ID
+        command dsh $argv
+        return
+    end
+
+    set -l spacing kitten @ set-spacing --match id:$KITTY_WINDOW_ID
+    $spacing margin=0 padding=0 2>/dev/null
+    command dsh $argv
+    set -l ret $status
+    $spacing margin=default padding=default 2>/dev/null
+    return $ret
+end
+
+# dsh-tui wrapper: same zero-margin launch for the `dsh-tui` delegating launcher
+function dsh-tui --description 'Run dsh-tui with kitty margins/padding removed' --wraps dsh-tui
+    if not set -q KITTY_WINDOW_ID
+        command dsh-tui $argv
+        return
+    end
+
+    set -l spacing kitten @ set-spacing --match id:$KITTY_WINDOW_ID
+    $spacing margin=0 padding=0 2>/dev/null
+    command dsh-tui $argv
+    set -l ret $status
+    $spacing margin=default padding=default 2>/dev/null
+    return $ret
+end
+
 # Yazi shell wrapper
 function y
     set tmp (mktemp -t "yazi-cwd.XXXXXX")
