@@ -1,5 +1,5 @@
--- Setting pC fork as default
-hl.env("qsConfig", "end4-pC")
+-- Setting jrrlu fork as default
+hl.env("qsConfig", "end4-jrrlu")
 
 -- My own variables
 codeEditor =
