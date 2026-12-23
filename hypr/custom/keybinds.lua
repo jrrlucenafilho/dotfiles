@@ -30,7 +30,7 @@ hl.bind("SUPER+ALT+C", hl.dsp.exec_cmd("code"), { description = "Open VScode" })
 hl.bind("SUPER + escape", hl.dsp.global("quickshell:settingsToggle"), {description = "Toggle settings"})
 
 -- Shut the screen off without powering down
-hl.bind("SUPER + SHIFT + P", function()
+hl.bind("SUPER + CTRL + P", function()
     hl.timer(function()
         hl.dispatch(hl.dsp.dpms({ action = "disable" }))
     end, { timeout = 500, type = "oneshot" })

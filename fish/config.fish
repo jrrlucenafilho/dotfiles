@@ -97,7 +97,13 @@ end
 
 # Reload quickshell
 function quickshell-reload
-    killall qs 2>/dev/null; qs -c end4-pC > /dev/null 2>&1 & disown
+    killall qs 2>/dev/null
+    qs -c end4-pC >/dev/null 2>&1 & disown
+end
+
+# nvidia-smi function for checking hardware
+function nvthrottle
+    watch -n 1 "nvidia-smi -q -d PERFORMANCE,TEMPERATURE"
 end
 
 # Makes new python virtual environment
@@ -254,7 +260,7 @@ function docker-daemon-stop
     echo "Docker daemons stopped."
 end
 
-# Llama CLI run model
+# Llama CLI standart run model
 function llama-cli-run
     if test (count $argv) -ne 1
         echo "Usage: llama-fit <model_name>"
@@ -263,6 +269,70 @@ function llama-cli-run
 
     set model $argv[1]
     llama-cli -m $model --ctx-size 131072 -ctk q8_0 -ctv q8_0 --fit on -fa on
+end
+
+# Run qwen4-q3kxl server
+function qwen4-q3kxl-server
+    llama-server -m ~/ai_models/Qwen4-35B-A3B-UD-Q3_K_XL/Qwen4-35B-A3B-UD-Q3_K_XL-00001-of-00002.gguf \
+        --fit off \
+        -ngl 99 \
+        --cpu-moe \
+        -nkvo \
+        --load-mode mmap --lazy-mode on \
+        --spec-type ngram-cache \
+        -fa on -ctk q8_0 -ctv q4_0 \
+        -c 61440 \
+        -b 1024 -ub 256 \
+        -t 8 \
+        --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.05
+end
+
+# Run qwen4-q3kxl cli
+function qwen4-q3kxl-cli
+    llama-cli -m ~/ai_models/Qwen4-35B-A3B-UD-Q3_K_XL/Qwen4-35B-A3B-UD-Q3_K_XL-00001-of-00002.gguf \
+        --fit off \
+        -ngl 99 \
+        --cpu-moe \
+        -nkvo \
+        --load-mode mmap --lazy-mode on \
+        --spec-type ngram-cache \
+        -fa on -ctk q8_0 -ctv q4_0 \
+        -c 61440 \
+        -b 1024 -ub 256 \
+        -t 8 \
+        --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.05
+end
+
+# Run qwen4-iq2xs server
+function qwen4-iq2xs-server
+    llama-server -m ~/ai_models/Qwen4-35B-A3B-UD-IQ2_XS/Qwen4-35B-A3B-UD-IQ2_XS-00001-of-00002.gguf \
+        --fit off \
+        -ngl 99 \
+        --cpu-moe \
+        -nkvo \
+        --load-mode mmap --lazy-mode on \
+        --spec-type ngram-cache \
+        -fa on -ctk q8_0 -ctv q4_0 \
+        -c 61440 \
+        -b 1024 -ub 256 \
+        -t 8 \
+        --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.05
+end
+
+# Run qwen4-iq2xs cli
+function qwen4-iq2xs-cli
+    llama-cli -m ~/ai_models/Qwen4-35B-A3B-UD-IQ2_XS/Qwen4-35B-A3B-UD-IQ2_XS-00001-of-00002.gguf \
+        --fit off \
+        -ngl 99 \
+        --cpu-moe \
+        -nkvo \
+        --load-mode mmap --lazy-mode on \
+        --spec-type ngram-cache \
+        -fa on -ctk q8_0 -ctv q4_0 \
+        -c 61440 \
+        -b 1024 -ub 256 \
+        -t 8 \
+        --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.05
 end
 
 # Llama server run model
@@ -321,8 +391,35 @@ end
 
 # Spotx-bash
 function spotx-apply
-    curl -sSL https://raw.githubusercontent.com/SpotX-Official/SpotX-Bash/main/spotx.sh | sudo bash -s -- -P ~/.local/share/spotify-launcher/install/usr/share/spotify -- Works for now
+    echo ">>> Restoring spicetify backup..."
+    spicetify restore backup
+    if test $status -eq 0
+        echo "    ✔ Spicetify backup restored."
+    else
+        echo "    ✖ Failed to restore spicetify backup (exit status: $status)."
+        return 1
+    end
+
+    echo ">>> Applying SpotX patch..."
+    curl -sSL https://raw.githubusercontent.com/SpotX-Official/SpotX-Bash/main/spotx.sh | sudo bash -s -- -P ~/.local/share/spotify-launcher/install/usr/share/spotify # Works for now
     # curl -sSL https://spotx-official.github.io/run.sh | bash -- Previous
+    if test $status -eq 0
+        echo "    ✔ SpotX patch applied."
+    else
+        echo "    ✖ SpotX patch failed (exit status: $status)."
+        return 1
+    end
+
+    echo ">>> Reapplying spicetify..."
+    spicetify backup apply
+    if test $status -eq 0
+        echo "    ✔ Spicetify reapplied."
+    else
+        echo "    ✖ Spicetify reapply failed (exit status: $status)."
+        return 1
+    end
+
+    echo "✔ spotx-apply finished successfully."
 end
 
 # Clean pacman cache and partial downloads
@@ -361,22 +458,7 @@ function opencode --description 'Run opencode with kitty margins/padding removed
     return $ret
 end
 
-# dsh wrapper: remove kitty margins/padding for this window only while it runs
-function dsh --description 'Run dsh with kitty margins/padding removed' --wraps dsh
-    if not set -q KITTY_WINDOW_ID
-        command dsh $argv
-        return
-    end
-
-    set -l spacing kitten @ set-spacing --match id:$KITTY_WINDOW_ID
-    $spacing margin=0 padding=0 2>/dev/null
-    command dsh $argv
-    set -l ret $status
-    $spacing margin=default padding=default 2>/dev/null
-    return $ret
-end
-
-# dsh-tui wrapper: same zero-margin launch for the `dsh-tui` delegating launcher
+# dsh-tui wrapper: remove kitty margins/padding for this window only while it runs
 function dsh-tui --description 'Run dsh-tui with kitty margins/padding removed' --wraps dsh-tui
     if not set -q KITTY_WINDOW_ID
         command dsh-tui $argv

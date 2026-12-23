@@ -77,6 +77,24 @@ hl.window_rule({
 	opacity = "0.90 0.85",
 })
 
+-- Genshin Impact (Steam/Proton, class steam_app_genshin)
+-- Leave the game window completely untouched by the compositor:
+-- no decorations, effects, animations, dimming, opacity or scaling.
+hl.window_rule({
+	name = "steam_app_genshin-no-fx",
+	match = { class = "^steam_app_genshin$" },
+	decorate = false,
+	no_anim = true,
+	no_blur = true,
+	no_shadow = true,
+	no_dim = true,
+	rounding = 0,
+	border_size = 0,
+	opacity = "1.0 1.0",
+	opaque = true,
+	immediate = true,
+})
+
 -- Assign workspaces 1-5 to monitor 1
 for i = 1, 5 do
 	hl.workspace_rule({
